@@ -1,0 +1,43 @@
+name: Halton CPA watch
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:          # manual "Run workflow" button
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check page and notify
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          python3 <<'EOF'
+          import os, re, html, urllib.request
+
+          URL = "https://www.haltonpolice.ca/about-us/citizen-police-academy/"
+          CLOSED = "registration for our fall 2026 session is now closed"
+
+          def send(msg):
+              req = urllib.request.Request(
+                  "https://ntfy.sh/" + os.environ["NTFY_TOPIC"],
+                  data=msg.encode(),
+                  headers={"Title": "Halton Police Academy", "Click": URL, "Priority": "high"},
+              )
+              urllib.request.urlopen(req, timeout=30)
+
+          req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
+          page = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+          text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split()).lower()
+
+          # Fail loudly if we got a block page or the layout broke
+          if "citizen police academy" not in text or "eligibility" not in text:
+              raise SystemExit("Unexpected page content")
+
+          if CLOSED not in text:
+              send("The page changed. Registration may be open, go check.")
+          elif os.environ["MANUAL"] == "true":
+              send("Test OK. Watcher works, registration still shows closed.")
+          EOF
