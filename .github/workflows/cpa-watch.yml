@@ -18,7 +18,7 @@ jobs:
           import os, re, html, urllib.request
 
           URL = "https://www.haltonpolice.ca/about-us/citizen-police-academy/"
-          CLOSED = "registration for our test session is now closed"
+          CLOSED = "registration for our fall 2026 session is now closed"
 
           def send(msg):
               req = urllib.request.Request(
