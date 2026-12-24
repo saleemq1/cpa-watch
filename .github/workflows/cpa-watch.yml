@@ -18,7 +18,7 @@ jobs:
           import os, re, html, urllib.request
 
           URL = "https://www.haltonpolice.ca/about-us/citizen-police-academy/"
-          CLOSED = "registration for our fall 2026 session is now closed"
+          CLOSED = "registration for our test session is now closed"
 
           def send(msg):
               req = urllib.request.Request(
@@ -38,6 +38,7 @@ jobs:
 
           if CLOSED not in text:
               send("The page changed. Registration may be open, go check.")
+              raise SystemExit("PAGE CHANGED: go check registration")
           elif os.environ["MANUAL"] == "true":
               send("Test OK. Watcher works, registration still shows closed.")
           EOF
